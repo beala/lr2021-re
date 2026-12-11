@@ -29,6 +29,18 @@ class CaptureTests(unittest.TestCase):
                 self.assertEqual(packet['body']['role'], 'REPEATER')
 
 
+class CaptureOptionTests(unittest.TestCase):
+    def test_cfo_tracking_decodes_saved_advert(self):
+        result = decode(load_iq8(ROOT / 'captures/iter/c00.bin'), 83333.333, cfo_track=True)
+        self.assertTrue(result['crc_ok'])
+        self.assertEqual(len(result['payload']), 130)
+
+    def test_ungated_sync_decodes_saved_advert(self):
+        result = decode(load_iq8(ROOT / 'captures/iter/c00.bin'), 83333.333, sync_word=None)
+        self.assertTrue(result['crc_ok'])
+        self.assertEqual(len(result['payload']), 130)
+
+
 class PacketTests(unittest.TestCase):
     def test_transport_and_multibyte_path(self):
         p = parse_packet(bytes.fromhex('0f3412785642aabbccdd01020304'))

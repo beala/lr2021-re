@@ -33,6 +33,17 @@ symbols 8 and 16 confirm the lock. The decoder applies fractional CFO and tries
 quarter-chip sampling phases. Those two fixes took the 12 saved test captures from 8/12 to
 12/12 CRC-valid.
 
+`sync_word` selects the LoRa network id (default `0x12`; Meshtastic uses `0x2B`), or `None`
+to disable sync gating. Other sync words scan the preamble coarsely before a full walk.
+`cfo_track=True` (CLI `--cfo-track`) follows the carrier offset symbol by symbol, for
+packets whose carrier drifts; it is off by default.
+
+`tools/decode_continuous.py` also takes `--sf` and `--bw` (`--fs` is the sample rate):
+
+```bash
+python3 tools/decode_continuous.py capture.bin --sf 11 --bw 250000
+```
+
 For CRC-valid packets, `decode()` adds a `meshcore` dictionary parsed by
 `tools/meshcore_decode.py`. It covers routes, transport codes, path hashes, adverts, ACKs,
 trace fields and encrypted-message metadata. Advert signatures are parsed but not verified,
