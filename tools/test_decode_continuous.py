@@ -4,7 +4,7 @@ import threading
 import unittest
 import numpy as np
 
-from decode_continuous import decode_file
+from decode_continuous import decode_file, preamble_regions
 
 
 class ContinuousFileTests(unittest.TestCase):
@@ -44,6 +44,27 @@ class ContinuousFileTests(unittest.TestCase):
                 events.append(packets[0])
         self.assertEqual(events[0]['payload'], events[1]['payload'])
         self.assertEqual(events[0]['sample_end'], events[1]['sample_end'])
+
+
+class PreambleRegionTests(unittest.TestCase):
+    def test_sf11_bw250_preamble_is_found(self):
+        fs, bw, sf = 1000000, 250000, 11
+        chips = 1 << sf
+        count = int(round(chips * fs / bw))
+        t = np.arange(count) / fs
+        up = np.exp(2j * np.pi * (-bw / 2 * t + 0.5 * bw * fs / count * t * t))
+        carrier = np.exp(2j * np.pi * 3000 * np.arange(8 * count) / fs)
+        rng = np.random.default_rng(2)
+        noise = (rng.standard_normal(8 * count) + 1j * rng.standard_normal(8 * count)) * 0.02
+        iq = np.concatenate([noise, np.tile(up, 8) * carrier, noise])
+        raw = np.empty(2 * len(iq), '<i2')
+        raw[0::2] = np.clip(iq.real * 20000, -32768, 32767)
+        raw[1::2] = np.clip(iq.imag * 20000, -32768, 32767)
+        regions = preamble_regions(raw.tobytes(), fs, 'iq16', sf, bw)
+        self.assertEqual(len(regions), 1)
+        start = regions[0][0]
+        self.assertLessEqual(4 * count, start)
+        self.assertLessEqual(start, 8 * count)
 
 
 if __name__ == '__main__':
